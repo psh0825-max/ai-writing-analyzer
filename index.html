@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Writing Analyzer — 글쓰기 분석 | LightOn Plus Lab</title>
+    <meta name="description" content="AI가 글쓰기 스타일을 분석합니다. 가독성, 어휘 다양성, 복잡도, 톤 분석 및 개선 제안.">
+    <meta property="og:title" content="AI Writing Analyzer — 글쓰기 분석 | LightOn Plus Lab">
+    <meta property="og:description" content="AI가 글쓰기 스타일을 분석합니다. 가독성, 어휘 다양성, 복잡도, 톤 분석 및 개선 제안.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#6366f1">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%E2%9C%8D%EF%B8%8F</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-dark: #4f46e5;
+            --accent: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #0f0f23;
+            --bg-card: #1a1a2e;
+            --bg-input: #16162a;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: #2d2d4a;
+            --radius: 16px;
+            --shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--bg-card) 0%, #1e1e3a 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-inner {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-light), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Layout */
+        .main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            min-height: calc(100vh - 80px);
+        }
+
+        @media (max-width: 1024px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border);
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .icon { font-size: 20px; }
+
+        /* Input Area */
+        .input-section {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .textarea-wrap {
+            flex: 1;
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        #inputText {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+            background: var(--bg-input);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            color: var(--text);
+            font-size: 15px;
+            line-height: 1.8;
+            resize: none;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        #inputText:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        #inputText::placeholder {
+            color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        .char-count {
+            position: absolute;
+            bottom: 12px;
+            right: 16px;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-input);
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            color: var(--text);
+            border-color: var(--primary);
+        }
+
+        .btn-sample {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 8px 14px;
+            font-size: 12px;
+        }
+
+        .btn-sample:hover {
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .sample-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .sample-label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Results Area */
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            overflow-y: auto;
+        }
+
+        /* Score Ring */
+        .score-overview {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .score-overview {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .score-item {
+            text-align: center;
+            padding: 16px 8px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .score-item:hover {
+            border-color: var(--primary);
+        }
+
+        .score-ring {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 8px;
+            position: relative;
+        }
+
+        .score-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .score-ring .bg {
+            fill: none;
+            stroke: var(--border);
+            stroke-width: 6;
+        }
+
+        .score-ring .fg {
+            fill: none;
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .score-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .score-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Detail Sections */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .detail-item {
+            background: var(--bg-input);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .detail-item h4 {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .detail-item .value {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .detail-item .sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Tone Tags */
+        .tone-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tone-tag {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        /* Bar Chart */
+        .bar-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .bar-label {
+            width: 80px;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .bar-value {
+            width: 40px;
+            font-size: 12px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        /* Suggestions */
+        .suggestion-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .suggestion-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            font-size: 14px;
+            line-height: 1.5;
+            align-items: flex-start;
+        }
+
+        .suggestion-icon {
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* Keyword Cloud */
+        .keyword-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            padding: 12px 0;
+        }
+
+        .keyword {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--primary-light);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Loading */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 15, 35, 0.8);
+            backdrop-filter: blur(8px);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: var(--text-muted);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Placeholder */
+        .placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 400px;
+            text-align: center;
+            color: var(--text-muted);
+            gap: 16px;
+        }
+
+        .placeholder-icon {
+            font-size: 64px;
+            opacity: 0.3;
+        }
+
+        .placeholder p {
+            font-size: 15px;
+            max-width: 300px;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-muted);
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            margin-top: 24px;
+        }
+
+        .footer a {
+            color: var(--primary-light);
+            text-decoration: none;
+        }
+
+        /* Sentence Highlight */
+        .sentence-analysis {
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 16px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            line-height: 2;
+        }
+
+        .sentence-analysis span {
+            padding: 2px 4px;
+            border-radius: 4px;
+            cursor: help;
+            transition: background 0.2s;
+        }
+
+        .sent-short { background: rgba(16, 185, 129, 0.15); }
+        .sent-medium { background: rgba(99, 102, 241, 0.1); }
+        .sent-long { background: rgba(245, 158, 11, 0.15); }
+        .sent-vlong { background: rgba(239, 68, 68, 0.15); }
+
+        .legend {
+            display: flex;
+            gap: 16px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">✍️</div>
+                <div>
+                    <h1>AI Writing Analyzer</h1>
+                    <div class="logo-sub">by LightOn+ Lab</div>
+                </div>
+            </div>
+            <div class="badge">AI-Powered</div>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Left: Input -->
+        <div class="card input-section">
+            <div class="card-title">
+                <span class="icon">📝</span>
+                텍스트 입력
+            </div>
+            <div class="sample-row">
+                <span class="sample-label">샘플:</span>
+                <button class="btn btn-sample" onclick="loadSample('business')">비즈니스 메일</button>
+                <button class="btn btn-sample" onclick="loadSample('essay')">에세이</button>
+                <button class="btn btn-sample" onclick="loadSample('technical')">기술 문서</button>
+                <button class="btn btn-sample" onclick="loadSample('creative')">창작글</button>
+                <button class="btn btn-sample" onclick="loadSample('english')">English</button>
+            </div>
+            <div class="textarea-wrap">
+                <textarea id="inputText" placeholder="분석할 텍스트를 입력하세요...&#10;&#10;한국어, 영어 모두 지원합니다.&#10;비즈니스 메일, 에세이, 기술 문서, 블로그 포스트 등&#10;어떤 텍스트든 분석해 드립니다."></textarea>
+                <div class="char-count"><span id="charCount">0</span>자</div>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">
+                    <span>🔍</span> 분석하기
+                </button>
+                <button class="btn btn-secondary" onclick="clearAll()">
+                    <span>🗑️</span> 초기화
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="card results-section" id="resultsSection">
+            <div class="placeholder" id="placeholder">
+                <div class="placeholder-icon">📊</div>
+                <p>텍스트를 입력하고 <strong>분석하기</strong>를 클릭하면<br>AI가 글쓰기 스타일을 분석합니다</p>
+            </div>
+            <div id="resultsContent" style="display:none;"></div>
+        </div>
+    </main>
+
+
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">AI가 텍스트를 분석하고 있습니다...</div>
+    </div>
+
+    <script>
+    // ========== SAMPLE TEXTS ==========
+    const samples = {
+        business: `안녕하세요, 김 부장님.
+
+지난 회의에서 논의된 AI 프로젝트 진행 상황에 대해 공유드립니다. 현재 1단계 개발이 완료되었으며, 내부 테스트 결과 정확도 92%를 달성했습니다. 다만, 응답 속도 최적화가 필요한 상황이며, 이를 위해 추가 2주의 개발 기간이 예상됩니다.
+
+다음 주 월요일까지 상세 보고서를 작성하여 전달드리겠습니다. 혹시 궁금한 점이 있으시면 언제든 연락 주시기 바랍니다.
+
+감사합니다.
+박승혁 드림`,
+
+        essay: `기술의 발전은 우리의 삶을 근본적으로 변화시키고 있다. 스마트폰 하나로 세계와 소통하고, 인공지능이 의사의 진단을 돕는 시대가 왔다. 하지만 이러한 발전의 이면에는 간과할 수 없는 그림자가 존재한다.
+
+디지털 격차는 날로 심화되고 있으며, 기술에 접근할 수 없는 사람들은 사회적 소외를 경험한다. 알고리즘의 편향은 보이지 않는 차별을 만들어내고, 개인정보의 무분별한 수집은 프라이버시를 위협한다.
+
+그렇다면 우리는 기술을 거부해야 하는가? 그렇지 않다. 중요한 것은 기술 그 자체가 아니라, 그것을 어떻게 사용하느냐에 달려 있다. 기술 발전의 혜택이 모든 사람에게 공평하게 돌아갈 수 있도록 사회적 합의와 제도적 장치가 필요하다. 기술은 도구일 뿐이며, 그 도구를 어떻게 활용할지는 결국 우리의 선택이다.`,
+
+        technical: `WebSocket은 클라이언트와 서버 간의 양방향 통신을 가능하게 하는 프로토콜이다. HTTP와 달리 한 번 연결이 수립되면 지속적으로 데이터를 주고받을 수 있어, 실시간 애플리케이션에 적합하다.
+
+구현 시 고려사항:
+1. 연결 관리: heartbeat 메커니즘을 통해 연결 상태를 모니터링해야 한다. ping/pong 프레임을 30초 간격으로 교환하는 것을 권장한다.
+2. 재연결 로직: 네트워크 불안정 시 exponential backoff 전략을 적용하여 재연결을 시도한다. 초기 대기 시간 1초에서 시작하여 최대 30초까지 증가시킨다.
+3. 메시지 직렬화: JSON 형식을 기본으로 사용하되, 대용량 바이너리 데이터는 MessagePack이나 Protocol Buffers를 고려한다.
+
+성능 벤치마크 결과, WebSocket은 HTTP polling 대비 약 5배의 처리량과 10분의 1 수준의 지연 시간을 보여주었다.`,
+
+        creative: `비가 내리는 골목길, 낡은 우산 하나가 바람에 뒹굴고 있었다. 아무도 줍지 않는 그 우산을 보며 나는 문득 할머니를 떠올렸다.
+
+"비가 오면 꼭 우산을 챙기렴."
+
+그 말씀을 듣던 날도 이렇게 비가 왔었다. 부엌에서 된장찌개 냄새가 나고, 라디오에서는 옛날 노래가 흘러나왔다. 할머니의 손은 늘 따뜻했고, 그 손이 건네주던 우산은 세상에서 가장 든든한 지붕이었다.
+
+이제 그 우산은 없다. 할머니도 계시지 않는다. 하지만 비가 올 때마다, 나는 주머니 속 접이식 우산을 꺼내며 작게 웃는다. 습관처럼, 기억처럼, 사랑처럼.`,
+
+        english: `Artificial intelligence is rapidly transforming how businesses operate across every industry. From automating routine tasks to providing deep insights from vast datasets, AI has become an indispensable tool for modern organizations.
+
+However, successful AI implementation requires more than just technology. It demands a clear strategy, quality data, and a culture willing to embrace change. Companies that treat AI as a silver bullet often find themselves disappointed. The key is to start small, identify specific pain points, and build iteratively.
+
+At LightOn+ Lab, we believe AI should be accessible, practical, and human-centered. Our approach focuses on creating tools that augment human capabilities rather than replace them. By combining cutting-edge technology with intuitive design, we help businesses unlock their full potential.
+
+The future of AI is not about machines thinking for us — it's about machines thinking with us.`
+    };
+
+    // ========== ANALYSIS ENGINE ==========
+    function analyze() {
+        const text = document.getElementById('inputText').value.trim();
+        if (!text) return;
+        if (text.length < 20) {
+            alert('분석을 위해 최소 20자 이상 입력해주세요.');
+            return;
+        }
+
+        showLoading();
+        // Simulate brief processing
+        setTimeout(() => {
+            const result = performAnalysis(text);
+            renderResults(result);
+            hideLoading();
+        }, 800);
+    }
+
+    function performAnalysis(text) {
+        const lang = detectLanguage(text);
+        const sentences = splitSentences(text, lang);
+        const words = extractWords(text, lang);
+        const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim());
+
+        // Basic stats
+        const charCount = text.length;
+        const charCountNoSpace = text.replace(/\s/g, '').length;
+        const wordCount = words.length;
+        const sentenceCount = sentences.length;
+        const paragraphCount = paragraphs.length;
+        const avgSentenceLen = sentenceCount > 0 ? Math.round(words.length / sentenceCount) : 0;
+        const avgWordLen = words.length > 0 ? (words.reduce((a, w) => a + w.length, 0) / words.length).toFixed(1) : 0;
+
+        // Readability
+        const readability = calcReadability(sentences, words, lang);
+
+        // Vocabulary diversity
+        const uniqueWords = new Set(words.map(w => w.toLowerCase()));
+        const vocabDiversity = words.length > 0 ? Math.round((uniqueWords.size / words.length) * 100) : 0;
+
+        // Sentence length distribution
+        const sentLengths = sentences.map(s => extractWords(s, lang).length);
+        const shortSent = sentLengths.filter(l => l <= 8).length;
+        const medSent = sentLengths.filter(l => l > 8 && l <= 20).length;
+        const longSent = sentLengths.filter(l => l > 20 && l <= 35).length;
+        const vlongSent = sentLengths.filter(l => l > 35).length;
+
+        // Tone analysis
+        const tone = analyzeTone(text, words, lang);
+
+        // Complexity
+        const complexity = calcComplexity(words, sentences, lang);
+
+        // Keywords
+        const keywords = extractKeywords(words, lang);
+
+        // Suggestions
+        const suggestions = generateSuggestions({
+            avgSentenceLen, vocabDiversity, readability, sentLengths,
+            paragraphCount, sentenceCount, complexity, lang, tone, text
+        });
+
+        return {
+            lang, text, sentences, words,
+            charCount, charCountNoSpace, wordCount, sentenceCount, paragraphCount,
+            avgSentenceLen, avgWordLen,
+            readability, vocabDiversity, complexity, tone,
+            sentLengths, shortSent, medSent, longSent, vlongSent,
+            keywords, suggestions
+        };
+    }
+
+    function detectLanguage(text) {
+        const korean = (text.match(/[\u3131-\uD79D]/g) || []).length;
+        const english = (text.match(/[a-zA-Z]/g) || []).length;
+        return korean > english ? 'ko' : 'en';
+    }
+
+    function splitSentences(text, lang) {
+        if (lang === 'ko') {
+            return text.split(/(?<=[.!?다요죠네])\s+/).filter(s => s.trim().length > 0);
+        }
+        return text.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 0);
+    }
+
+    function extractWords(text, lang) {
+        if (lang === 'ko') {
+            // Korean: split by spaces, also extract individual meaningful chunks
+            return text.split(/\s+/).filter(w => w.length > 0 && !/^[.,!?;:()'"]+$/.test(w));
+        }
+        return text.split(/\s+/).filter(w => w.length > 0 && /[a-zA-Z0-9]/.test(w));
+    }
+
+    function calcReadability(sentences, words, lang) {
+        if (sentences.length === 0 || words.length === 0) return 50;
+        const avgSentLen = words.length / sentences.length;
+        const avgWordLen = words.reduce((a, w) => a + w.length, 0) / words.length;
+
+        // Simplified readability (0-100, higher = easier to read)
+        let score;
+        if (lang === 'ko') {
+            score = 100 - (avgSentLen * 1.5) - (avgWordLen * 3);
+        } else {
+            // Flesch-like
+            score = 206.835 - (1.015 * avgSentLen) - (84.6 * (countSyllables(words) / words.length));
+        }
+        return Math.max(0, Math.min(100, Math.round(score)));
+    }
+
+    function countSyllables(words) {
+        let total = 0;
+        for (const word of words) {
+            let count = word.toLowerCase().replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '')
+                .match(/[aeiouy]{1,2}/g);
+            total += (count ? count.length : 1);
+        }
+        return total;
+    }
+
+    function calcComplexity(words, sentences, lang) {
+        const avgWordLen = words.length > 0 ? words.reduce((a, w) => a + w.length, 0) / words.length : 0;
+        const avgSentLen = sentences.length > 0 ? words.length / sentences.length : 0;
+        let score;
+        if (lang === 'ko') {
+            score = Math.min(100, Math.round(avgWordLen * 8 + avgSentLen * 1.2));
+        } else {
+            score = Math.min(100, Math.round(avgWordLen * 6 + avgSentLen * 1.5));
+        }
+        return score;
+    }
+
+    function analyzeTone(text, words, lang) {
+        const tones = [];
+        const lower = text.toLowerCase();
+
+        if (lang === 'ko') {
+            // Korean tone markers
+            if (/습니다|드립니다|주시기|바랍니다/.test(text)) tones.push({ label: '격식체', color: '#6366f1' });
+            if (/해요|에요|이에요|거예요/.test(text)) tones.push({ label: '반말체', color: '#06b6d4' });
+            if (/하지만|그러나|다만|반면/.test(text)) tones.push({ label: '논리적', color: '#10b981' });
+            if (/!/.test(text)) tones.push({ label: '감정적', color: '#f59e0b' });
+            if (/것이다|되었다|한다|있다/.test(text)) tones.push({ label: '서술적', color: '#8b5cf6' });
+            if (/해야|필요|중요|반드시/.test(text)) tones.push({ label: '설득적', color: '#ec4899' });
+            if (/\?/.test(text)) tones.push({ label: '질문형', color: '#14b8a6' });
+            if (/첫째|둘째|1\.|2\.|\d\)/.test(text)) tones.push({ label: '구조적', color: '#f97316' });
+            if (/그리고|또한|뿐만 아니라/.test(text)) tones.push({ label: '연결적', color: '#64748b' });
+        } else {
+            if (/however|but|although|nevertheless/i.test(text)) tones.push({ label: 'Analytical', color: '#10b981' });
+            if (/believe|think|feel|opinion/i.test(text)) tones.push({ label: 'Opinionated', color: '#f59e0b' });
+            if (/must|should|need to|require/i.test(text)) tones.push({ label: 'Persuasive', color: '#ec4899' });
+            if (/we |our |us /i.test(text)) tones.push({ label: 'Inclusive', color: '#06b6d4' });
+            if (/!/g.test(text)) tones.push({ label: 'Enthusiastic', color: '#f97316' });
+            if (/\?/.test(text)) tones.push({ label: 'Inquisitive', color: '#14b8a6' });
+            if (/first|second|third|1\.|2\./i.test(text)) tones.push({ label: 'Structured', color: '#8b5cf6' });
+            if (/data|result|percent|benchmark/i.test(text)) tones.push({ label: 'Data-driven', color: '#6366f1' });
+        }
+
+        if (tones.length === 0) {
+            tones.push({ label: lang === 'ko' ? '중립적' : 'Neutral', color: '#64748b' });
+        }
+        return tones;
+    }
+
+    function extractKeywords(words, lang) {
+        // Stop words
+        const stopKo = new Set(['의','가','이','은','는','에','를','을','도','로','와','과','한','에서','으로','그','이','저','것','수','등','더','및','중']);
+        const stopEn = new Set(['the','a','an','is','are','was','were','be','been','being','have','has','had','do','does','did','will','would','could','should','may','might','shall','can','need','dare','to','of','in','for','on','with','at','by','from','as','into','through','during','before','after','above','below','between','out','off','over','under','again','further','then','once','here','there','when','where','why','how','all','both','each','few','more','most','other','some','such','no','nor','not','only','own','same','so','than','too','very','just','because','but','and','or','if','that','it','its','this','which','what','who','whom','these','those','am','up','about','also','they','their','them','my','we','our','us']);
+        const stops = lang === 'ko' ? stopKo : stopEn;
+
+        const freq = {};
+        for (const w of words) {
+            const key = w.toLowerCase().replace(/[.,!?;:'"()]/g, '');
+            if (key.length < 2 || stops.has(key)) continue;
+            freq[key] = (freq[key] || 0) + 1;
+        }
+
+        return Object.entries(freq)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 12)
+            .map(([word, count]) => ({ word, count }));
+    }
+
+    function generateSuggestions(data) {
+        const suggestions = [];
+        const isKo = data.lang === 'ko';
+
+        if (data.avgSentenceLen > 25) {
+            suggestions.push({
+                icon: '✂️',
+                text: isKo
+                    ? `평균 문장 길이가 ${data.avgSentenceLen}단어로 깁니다. 20단어 이하로 줄이면 가독성이 향상됩니다.`
+                    : `Average sentence length is ${data.avgSentenceLen} words. Aim for under 20 words for better readability.`
+            });
+        }
+
+        if (data.vocabDiversity < 40) {
+            suggestions.push({
+                icon: '📚',
+                text: isKo
+                    ? `어휘 다양성이 ${data.vocabDiversity}%로 낮습니다. 동의어를 활용하여 표현을 다양화해보세요.`
+                    : `Vocabulary diversity is ${data.vocabDiversity}%. Use synonyms to vary your word choices.`
+            });
+        }
+
+        if (data.readability < 40) {
+            suggestions.push({
+                icon: '📖',
+                text: isKo
+                    ? '가독성 점수가 낮습니다. 문장을 짧게 나누고 쉬운 단어를 사용해보세요.'
+                    : 'Readability score is low. Break up long sentences and use simpler vocabulary.'
+            });
+        }
+
+        const longRatio = data.sentLengths.filter(l => l > 30).length / data.sentLengths.length;
+        if (longRatio > 0.3) {
+            suggestions.push({
+                icon: '⚡',
+                text: isKo
+                    ? '긴 문장이 30% 이상입니다. 짧은 문장을 섞어 리듬감을 더해보세요.'
+                    : 'Over 30% of sentences are long. Mix in shorter sentences for rhythm.'
+            });
+        }
+
+        if (data.paragraphCount <= 1 && data.sentenceCount > 5) {
+            suggestions.push({
+                icon: '📋',
+                text: isKo
+                    ? '단락 구분이 부족합니다. 3-4문장마다 단락을 나누면 시각적 가독성이 좋아집니다.'
+                    : 'Consider breaking text into more paragraphs. 3-4 sentences per paragraph is ideal.'
+            });
+        }
+
+        const sentVariance = data.sentLengths.length > 1
+            ? Math.sqrt(data.sentLengths.reduce((a, l) => a + Math.pow(l - data.avgSentenceLen, 2), 0) / data.sentLengths.length)
+            : 0;
+        if (sentVariance < 3 && data.sentenceCount > 3) {
+            suggestions.push({
+                icon: '🎵',
+                text: isKo
+                    ? '문장 길이가 비슷합니다. 짧은 문장과 긴 문장을 교차하면 리듬감이 생깁니다.'
+                    : 'Sentence lengths are very uniform. Vary them for a more engaging rhythm.'
+            });
+        }
+
+        if (data.complexity > 75) {
+            suggestions.push({
+                icon: '🎯',
+                text: isKo
+                    ? '복잡도가 높습니다. 핵심 메시지를 먼저 전달하고 세부 사항을 뒤에 배치해보세요.'
+                    : 'Complexity is high. Lead with key messages, then provide details.'
+            });
+        }
+
+        // Check for passive voice (Korean)
+        if (isKo && /되었|되는|되어|된다/.test(data.text)) {
+            suggestions.push({
+                icon: '💪',
+                text: '피동 표현이 감지됩니다. 능동형 문장으로 바꾸면 더 강하고 직접적인 인상을 줄 수 있습니다.'
+            });
+        }
+
+        // English passive
+        if (!isKo && /was\s+\w+ed|were\s+\w+ed|been\s+\w+ed|is\s+\w+ed/i.test(data.text)) {
+            suggestions.push({
+                icon: '💪',
+                text: 'Passive voice detected. Consider using active voice for stronger, more direct writing.'
+            });
+        }
+
+        if (suggestions.length === 0) {
+            suggestions.push({
+                icon: '✨',
+                text: isKo ? '훌륭한 글입니다! 전체적으로 균형 잡힌 구조와 적절한 표현을 사용하고 있습니다.' : 'Great writing! Well-balanced structure and appropriate vocabulary.'
+            });
+        }
+
+        return suggestions;
+    }
+
+    // ========== RENDERING ==========
+    function renderResults(r) {
+        document.getElementById('placeholder').style.display = 'none';
+        const el = document.getElementById('resultsContent');
+        el.style.display = 'block';
+
+        const readColor = r.readability >= 70 ? '#10b981' : r.readability >= 40 ? '#f59e0b' : '#ef4444';
+        const diversityColor = r.vocabDiversity >= 60 ? '#10b981' : r.vocabDiversity >= 35 ? '#f59e0b' : '#ef4444';
+        const complexColor = r.complexity <= 40 ? '#10b981' : r.complexity <= 70 ? '#f59e0b' : '#ef4444';
+
+        // Overall score (weighted)
+        const overall = Math.round(r.readability * 0.35 + r.vocabDiversity * 0.25 + (100 - r.complexity) * 0.2 + Math.min(r.readability, 80) * 0.2);
+        const overallColor = overall >= 70 ? '#10b981' : overall >= 40 ? '#f59e0b' : '#ef4444';
+
+        el.innerHTML = `
+            <!-- Scores -->
+            <div class="score-overview">
+                ${scoreRing('종합', overall, overallColor)}
+                ${scoreRing('가독성', r.readability, readColor)}
+                ${scoreRing('어휘력', r.vocabDiversity, diversityColor)}
+                ${scoreRing('복잡도', r.complexity, complexColor)}
+            </div>
+
+            <!-- Stats -->
+            <div class="card-title"><span class="icon">📊</span> 기본 통계</div>
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <h4>글자 수</h4>
+                    <div class="value">${r.charCount.toLocaleString()}</div>
+                    <div class="sub">공백 제외 ${r.charCountNoSpace.toLocaleString()}자</div>
+                </div>
+                <div class="detail-item">
+                    <h4>단어 수</h4>
+                    <div class="value">${r.wordCount.toLocaleString()}</div>
+                    <div class="sub">고유 단어 ${new Set(r.words.map(w => w.toLowerCase())).size}개</div>
+                </div>
+                <div class="detail-item">
+                    <h4>문장 수</h4>
+                    <div class="value">${r.sentenceCount}</div>
+                    <div class="sub">평균 ${r.avgSentenceLen}단어/문장</div>
+                </div>
+                <div class="detail-item">
+                    <h4>단락 수</h4>
+                    <div class="value">${r.paragraphCount}</div>
+                    <div class="sub">평균 단어 길이 ${r.avgWordLen}자</div>
+                </div>
+            </div>
+
+            <!-- Tone -->
+            <div class="card-title"><span class="icon">🎭</span> 톤 분석</div>
+            <div class="tone-tags">
+                ${r.tone.map(t => `<span class="tone-tag" style="color:${t.color}; border-color:${t.color}30; background:${t.color}15">${t.label}</span>`).join('')}
+            </div>
+
+            <!-- Sentence Length Distribution -->
+            <div class="card-title"><span class="icon">📏</span> 문장 길이 분포</div>
+            <div class="bar-chart">
+                ${barRow('짧은 문장', r.shortSent, r.sentenceCount, '#10b981', '≤8단어')}
+                ${barRow('보통 문장', r.medSent, r.sentenceCount, '#6366f1', '9-20단어')}
+                ${barRow('긴 문장', r.longSent, r.sentenceCount, '#f59e0b', '21-35단어')}
+                ${barRow('매우 긴', r.vlongSent, r.sentenceCount, '#ef4444', '35단어+')}
+            </div>
+
+            <!-- Sentence Highlight -->
+            <div class="card-title"><span class="icon">🔍</span> 문장별 시각화</div>
+            <div class="sentence-analysis">
+                ${r.sentences.map(s => {
+                    const wc = extractWords(s, r.lang).length;
+                    let cls = 'sent-short';
+                    if (wc > 8) cls = 'sent-medium';
+                    if (wc > 20) cls = 'sent-long';
+                    if (wc > 35) cls = 'sent-vlong';
+                    return `<span class="${cls}" title="${wc}단어">${escapeHtml(s)}</span> `;
+                }).join('')}
+            </div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(16,185,129,0.4)"></div>짧은</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(99,102,241,0.3)"></div>보통</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(245,158,11,0.4)"></div>긴</div>
+                <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.4)"></div>매우 긴</div>
+            </div>
+
+            <!-- Keywords -->
+            <div class="card-title"><span class="icon">🏷️</span> 핵심 키워드</div>
+            <div class="keyword-cloud">
+                ${r.keywords.map((k, i) => {
+                    const size = Math.max(12, 20 - i * 1.2);
+                    const opacity = Math.max(0.5, 1 - i * 0.05);
+                    return `<span class="keyword" style="font-size:${size}px; opacity:${opacity}">${k.word} <small>(${k.count})</small></span>`;
+                }).join('')}
+            </div>
+
+            <!-- Suggestions -->
+            <div class="card-title"><span class="icon">💡</span> 개선 제안</div>
+            <ul class="suggestion-list">
+                ${r.suggestions.map(s => `
+                    <li class="suggestion-item">
+                        <span class="suggestion-icon">${s.icon}</span>
+                        <span>${s.text}</span>
+                    </li>
+                `).join('')}
+            </ul>
+        `;
+    }
+
+    function scoreRing(label, value, color) {
+        const circumference = 2 * Math.PI * 30;
+        const offset = circumference - (value / 100) * circumference;
+        return `
+            <div class="score-item">
+                <div class="score-ring">
+                    <svg width="72" height="72" viewBox="0 0 72 72">
+                        <circle class="bg" cx="36" cy="36" r="30"/>
+                        <circle class="fg" cx="36" cy="36" r="30"
+                            stroke="${color}"
+                            stroke-dasharray="${circumference}"
+                            stroke-dashoffset="${offset}"/>
+                    </svg>
+                    <div class="score-value" style="color:${color}">${value}</div>
+                </div>
+                <div class="score-label">${label}</div>
+            </div>
+        `;
+    }
+
+    function barRow(label, count, total, color, desc) {
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+            <div class="bar-row">
+                <div class="bar-label">${label}</div>
+                <div class="bar-track">
+                    <div class="bar-fill" style="width:${pct}%; background:${color}"></div>
+                </div>
+                <div class="bar-value" style="color:${color}">${count}개</div>
+            </div>
+        `;
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    // ========== UI CONTROLS ==========
+    function loadSample(key) {
+        document.getElementById('inputText').value = samples[key];
+        updateCharCount();
+    }
+
+    function clearAll() {
+        document.getElementById('inputText').value = '';
+        document.getElementById('resultsContent').style.display = 'none';
+        document.getElementById('placeholder').style.display = 'flex';
+        updateCharCount();
+    }
+
+    function updateCharCount() {
+        document.getElementById('charCount').textContent = document.getElementById('inputText').value.length;
+    }
+
+    function showLoading() {
+        document.getElementById('loadingOverlay').classList.add('active');
+        document.getElementById('analyzeBtn').disabled = true;
+    }
+
+    function hideLoading() {
+        document.getElementById('loadingOverlay').classList.remove('active');
+        document.getElementById('analyzeBtn').disabled = false;
+    }
+
+    // Events
+    document.getElementById('inputText').addEventListener('input', updateCharCount);
+    document.getElementById('inputText').addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 'Enter') analyze();
+    });
+    </script>
+
+    <!-- Business Footer -->
+    <footer style="background:#1a1a2e;border-top:1px solid rgba(255,255,255,0.1);padding:32px 24px 24px;margin-top:40px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.8;">
+        <div style="max-width:600px;margin:0 auto;">
+            <div style="margin-bottom:12px;">
+                <a href="https://lightonpluslab.com/terms.html" style="color:#818cf8;text-decoration:none;margin:0 12px;">이용약관</a>
+                <a href="https://lightonpluslab.com/privacy.html" style="color:#818cf8;text-decoration:none;margin:0 12px;">개인정보처리방침</a>
+            </div>
+            <div style="margin-bottom:8px;">
+                상호: 라이트온 플러스 랩 | 대표: 박승혁 | 사업자등록번호: 229-15-70907 | 통신판매업신고: 제 2026-안양동안-0514 호
+            </div>
+            <div style="margin-bottom:8px;">
+                주소: 경기도 안양시 동안구 관평로 333, 6동 504호
+            </div>
+            <div style="margin-bottom:12px;">
+                전화: 070-8098-5734 | 이메일: support@lightonpluslab.com
+            </div>
+            <div style="color:#64748b;">
+                &copy; 2026 LightOn Plus Lab. All rights reserved.
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

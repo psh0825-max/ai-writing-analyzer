@@ -1,0 +1,10 @@
+{
+  "name": "AI Writing Analyzer",
+  "short_name": "AI Writing Analyzer",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0f0f23",
+  "theme_color": "#6366f1",
+  "description": "AI 기반 글쓰기 스타일 분석 도구",
+  "icons": []
+}
